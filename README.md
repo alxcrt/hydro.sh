@@ -4,6 +4,8 @@ A clean, fast web app for smart water bottle tracking - without the bloat.
 
 ![Banner](./hydro.sh.png)
 
+**[Try the live demo](https://hydro.alexcretu.com/demo)**, no account or bottle needed.
+
 ## Features
 
 ✅ **Bluetooth Sync** - Connect directly to smart water bottles (HidrateSpark supported)  
@@ -108,5 +110,6 @@ hydro.sh/
 - `bun dev:web`: Start only the web application
 - `bun dev:server`: Start only the server
 - `bun typecheck`: Check TypeScript types across all apps
+- `bun run test`: Run the tests
 - `bun db:push`: Push schema changes to database
 - `bun db:studio`: Open database studio UI

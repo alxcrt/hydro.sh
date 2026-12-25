@@ -8,6 +8,7 @@ import Moon02Icon from "virtual:icons/hugeicons/moon-02";
 import { useNavigate } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 
+import { useDemo } from "@/demo/demo-context";
 import { useMe } from "@/hooks/use-me.ts";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/utils/cn";
@@ -19,6 +20,7 @@ import * as Switch from "./ui/switch.tsx";
 
 export function UserButton({ className }: { className?: string }) {
 	const me = useMe();
+	const demo = useDemo();
 	const { theme, setTheme } = useTheme();
 	const navigate = useNavigate();
 
@@ -91,6 +93,11 @@ export function UserButton({ className }: { className?: string }) {
 				<DropdownMenu.Group>
 					<DropdownMenu.Item
 						onClick={() => {
+							// Never touch a real session from the demo.
+							if (demo) {
+								navigate({ to: "/" });
+								return;
+							}
 							authClient.signOut({
 								fetchOptions: {
 									onSuccess: () => {
@@ -103,7 +110,7 @@ export function UserButton({ className }: { className?: string }) {
 						}}
 					>
 						<DropdownMenu.ItemIcon as={Logout04Icon} />
-						Logout
+						{demo ? "Exit demo" : "Logout"}
 					</DropdownMenu.Item>
 				</DropdownMenu.Group>
 

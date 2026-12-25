@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as HomeRouteImport } from './routes/_home'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DonateCancelRouteImport } from './routes/donate-cancel'
 import { Route as DonateSuccessRouteImport } from './routes/donate-success'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -29,6 +30,11 @@ const AuthRoute = AuthRouteImport.update({
 } as any)
 const HomeRoute = HomeRouteImport.update({
   id: '/_home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DonateCancelRoute = DonateCancelRouteImport.update({
@@ -64,6 +70,7 @@ const HomeIndexRoute = HomeIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof HomeIndexRoute
+  '/demo': typeof DemoRoute
   '/donate-cancel': typeof DonateCancelRoute
   '/donate-success': typeof DonateSuccessRoute
   '/dashboard': typeof AppDashboardRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof HomeIndexRoute
+  '/demo': typeof DemoRoute
   '/donate-cancel': typeof DonateCancelRoute
   '/donate-success': typeof DonateSuccessRoute
   '/dashboard': typeof AppDashboardRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_home': typeof HomeRouteWithChildren
+  '/demo': typeof DemoRoute
   '/donate-cancel': typeof DonateCancelRoute
   '/donate-success': typeof DonateSuccessRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/demo'
     | '/donate-cancel'
     | '/donate-success'
     | '/dashboard'
@@ -102,6 +112,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/demo'
     | '/donate-cancel'
     | '/donate-success'
     | '/dashboard'
@@ -112,6 +123,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_home'
+    | '/demo'
     | '/donate-cancel'
     | '/donate-success'
     | '/_app/dashboard'
@@ -124,6 +136,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   HomeRoute: typeof HomeRouteWithChildren
+  DemoRoute: typeof DemoRoute
   DonateCancelRoute: typeof DonateCancelRoute
   DonateSuccessRoute: typeof DonateSuccessRoute
 }
@@ -149,6 +162,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/donate-cancel': {
@@ -232,6 +252,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   HomeRoute: HomeRouteWithChildren,
+  DemoRoute: DemoRoute,
   DonateCancelRoute: DonateCancelRoute,
   DonateSuccessRoute: DonateSuccessRoute,
 }

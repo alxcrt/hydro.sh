@@ -8,6 +8,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import * as React from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 
+import { useDemo } from "@/demo/demo-context";
 import { cn } from "@/utils/cn";
 import { Logo } from "./logo.tsx";
 import { DonateModal } from "./modals/donate-modal.tsx";
@@ -23,6 +24,10 @@ type NavigationLink = {
 
 export const navigationLinks: NavigationLink[] = [
 	{ icon: DashboardSquare02Icon, label: "Dashboard", to: "/dashboard" },
+];
+
+const demoNavigationLinks: NavigationLink[] = [
+	{ icon: DashboardSquare02Icon, label: "Dashboard", to: "/demo" },
 ];
 
 function useCollapsedState({
@@ -104,6 +109,7 @@ export function SidebarHeader({ collapsed }: { collapsed?: boolean }) {
 
 function NavigationMenu({ collapsed }: { collapsed: boolean }) {
 	const pathname = useLocation().pathname;
+	const links = useDemo() ? demoNavigationLinks : navigationLinks;
 
 	return (
 		<div className="space-y-2">
@@ -118,7 +124,7 @@ function NavigationMenu({ collapsed }: { collapsed: boolean }) {
 				Main
 			</div>
 			<div className="space-y-1">
-				{navigationLinks.map(({ icon: Icon, label, to, disabled }) => (
+				{links.map(({ icon: Icon, label, to, disabled }) => (
 					<Link
 						key={to}
 						to={to}
@@ -260,6 +266,7 @@ export default function Sidebar({
 	defaultCollapsed?: boolean;
 }) {
 	const { collapsed, sidebarRef } = useCollapsedState({ defaultCollapsed });
+	const demo = useDemo();
 
 	return (
 		<>
@@ -293,7 +300,7 @@ export default function Sidebar({
 
 						<div className="mt-auto space-y-0.5">
 							<GitHubLink collapsed={collapsed} />
-							<DonateLink collapsed={collapsed} />
+							{!demo && <DonateLink collapsed={collapsed} />}
 						</div>
 					</div>
 

@@ -255,7 +255,7 @@ function RouteComponent() {
 							trailingIcon={ArrowRight01Icon}
 							trailingIconClassName="transition-transform duration-300 group-hover:translate-x-1"
 						>
-							<Link to="/login">Get started free</Link>
+							<Link to="/demo">Try the live demo</Link>
 						</Button>
 
 						<Button
@@ -265,8 +265,17 @@ function RouteComponent() {
 							$size="md"
 							className="w-full"
 						>
-							<Link to="/dashboard">Go to Dashboard</Link>
+							<Link to="/login">Get started free</Link>
 						</Button>
+
+						<p className="text-paragraph-xs text-center text-neutral-500">
+							No account or bottle needed for the demo.
+							<br />
+							Already signed up?{" "}
+							<Link to="/dashboard" className="underline">
+								Go to your dashboard
+							</Link>
+						</p>
 					</div>
 
 					<div className="relative my-6 lg:hidden">

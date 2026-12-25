@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDemo } from "@/demo/demo-context";
 
 interface BluetoothServiceConfig {
 	serviceUUID: string;
@@ -45,6 +46,7 @@ const DEFAULT_CONFIG: BluetoothHookConfig = {
 export const useBluetooth = (
 	config: BluetoothHookConfig = {},
 ): BluetoothHookReturn => {
+	const demo = useDemo();
 	const finalConfig = { ...DEFAULT_CONFIG, ...config };
 
 	// Add proper type for config to match return type's optional properties
@@ -63,13 +65,14 @@ export const useBluetooth = (
 	}, []);
 
 	const checkBluetoothSupport = useCallback(() => {
+		if (demo) return;
 		if (!navigator.bluetooth) {
 			throw new Error("Web Bluetooth API is not available in your browser");
 		}
 		if (!navigator.bluetooth.requestDevice) {
 			throw new Error("Web Bluetooth device request is not available");
 		}
-	}, []);
+	}, [demo]);
 
 	const connect = useCallback(async () => {
 		checkBluetoothSupport();
@@ -80,7 +83,8 @@ export const useBluetooth = (
 
 			checkBluetoothSupport();
 
-			const device = await navigator.bluetooth.requestDevice({
+			const bluetooth = demo?.bluetooth ?? navigator.bluetooth;
+			const device = await bluetooth.requestDevice({
 				acceptAllDevices: true,
 
 				// Filters are not allowed when acceptAllDevices is true
@@ -113,7 +117,7 @@ export const useBluetooth = (
 			// Always stop the connecting state
 			setIsConnecting(false);
 		}
-	}, [finalConfig.services, checkBluetoothSupport]);
+	}, [finalConfig.services, checkBluetoothSupport, demo]);
 
 	const attemptReconnection = useCallback(async () => {
 		if (!finalConfig.autoConnect || !device) return;

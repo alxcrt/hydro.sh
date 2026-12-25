@@ -10,6 +10,7 @@
 		"start": "node scripts/start.mjs",
 		"build": "turbo build",
 		"typecheck": "turbo typecheck",
+		"test": "turbo test",
 		"dev:native": "turbo -F native dev",
 		"dev:web": "turbo -F @hydro.sh/web dev",
 		"dev:server": "turbo -F @hydro.sh/server dev",

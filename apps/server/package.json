@@ -5,6 +5,7 @@
 	"scripts": {
 		"build": "tsc && tsc-alias",
 		"typecheck": "tsc --noEmit",
+		"test": "bun test ./src",
 		"compile": "bun build --compile --minify --sourcemap --bytecode ./src/index.ts --outfile server",
 		"dev": "bun run --hot src/index.ts",
 		"start": "bun run db:migrate && bun run dist/src/index.js",
