@@ -1,5 +1,12 @@
 {
 	"include": ["**/*.ts", "**/*.tsx"],
+	"exclude": [
+		"node_modules",
+		".output",
+		"**/*.test.ts",
+		"**/*.test.tsx",
+		"test"
+	],
 	"compilerOptions": {
 		"target": "ES2022",
 		"jsx": "react-jsx",

@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useDemo } from "@/demo/demo-context";
+import { useORPC } from "@/hooks/use-orpc";
 import { useBottle } from "@/hooks/useBottle";
 import { cn } from "@/utils/cn";
-import { orpc } from "@/utils/orpc";
 import { Icons } from "./icons";
 import { DonateModal } from "./modals/donate-modal";
 import { SupportToast } from "./toasts/support-toast";
@@ -12,6 +13,8 @@ import { toast } from "./ui/toast";
 import * as AlertToast from "./ui/toast-alert";
 
 export default function Bottle() {
+	const demo = useDemo();
+	const orpc = useORPC();
 	const queryClient = useQueryClient();
 
 	const { mutateAsync: createWaterIntake } = useMutation(
@@ -27,11 +30,13 @@ export default function Bottle() {
 
 	useEffect(() => {
 		setIsBluetoothSupported(
-			typeof navigator !== "undefined" && "bluetooth" in navigator,
+			demo !== null ||
+				(typeof navigator !== "undefined" && "bluetooth" in navigator),
 		);
-	}, []);
+	}, [demo]);
 
 	const showSupportPrompt = useCallback(() => {
+		if (demo) return;
 		if (!localStorage.getItem("hydro:donate-prompted")) {
 			localStorage.setItem("hydro:donate-prompted", "1");
 			setTimeout(() => {
@@ -43,7 +48,7 @@ export default function Bottle() {
 				);
 			}, 4000);
 		}
-	}, []);
+	}, [demo]);
 
 	const onHandleSipData = useCallback(
 		// biome-ignore lint/suspicious/noExplicitAny: <explanation>
@@ -51,7 +56,7 @@ export default function Bottle() {
 			await createWaterIntake({
 				amount: sipData.sipSize,
 				timestamp: sipData.timestamp,
-				bottleBrand: "Hydro Bottle 1",
+				bottleBrand: demo ? "Demo bottle" : "Hydro Bottle 1",
 				source: "bottle",
 			});
 
@@ -64,13 +69,17 @@ export default function Bottle() {
 					t={t}
 					$status="success"
 					$variant="stroke"
-					message="Sip synced from your bottle!"
+					message={
+						demo
+							? `${sipData.sipSize}ml sip synced from the simulated bottle`
+							: "Sip synced from your bottle!"
+					}
 				/>
 			));
 
 			showSupportPrompt();
 		},
-		[createWaterIntake, queryClient, showSupportPrompt],
+		[createWaterIntake, queryClient, orpc, demo, showSupportPrompt],
 	);
 
 	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
@@ -92,9 +101,22 @@ export default function Bottle() {
 		setLedColor,
 	} = useBottle({ onHandleSipData, onHandleDebug });
 
+	// The simulated bottle needs no pairing: it is connected on arrival.
+	const hasAutoConnected = useRef(false);
+	useEffect(() => {
+		if (demo && !hasAutoConnected.current) {
+			hasAutoConnected.current = true;
+			connect();
+		}
+	}, [demo, connect]);
+
 	const handleConnect = useCallback(() => {
+		if (demo) {
+			connect();
+			return;
+		}
 		setShowConnectHint(true);
-	}, []);
+	}, [demo, connect]);
 
 	const handleConfirmConnect = useCallback(() => {
 		setShowConnectHint(false);
@@ -146,7 +168,7 @@ export default function Bottle() {
 						<span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:300ms]" />
 					</div>
 
-					<span className="text-label-md font-semibold tracking-wide text-white">
+					<span className="text-label-sm sm:text-label-md font-semibold whitespace-nowrap text-white sm:tracking-wide">
 						Bottle Tilted — Recording Intake
 					</span>
 
