@@ -24,7 +24,7 @@ export default defineConfig({
 		viteTsConfigPaths({ projects: ["./tsconfig.json"] }),
 		tailwindcss(),
 		tanstackStart(),
-		nitro({ preset: "node-server" }),
+		nitro({ preset: "node-server", plugins: ["./src/uncached-errors.ts"] }),
 		viteReact(),
 	],
 });
