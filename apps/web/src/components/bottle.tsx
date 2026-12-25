@@ -242,7 +242,7 @@ export default function Bottle() {
 							</span>
 						</div>
 
-						<div className="text-paragraph-xs mt-1 flex items-center gap-2 text-(--text-sub-600)">
+						<div className="text-paragraph-xs mt-1 flex flex-wrap items-center gap-x-2 text-(--text-sub-600)">
 							{isConnected ? (
 								<>
 									{isDrinking ? (
@@ -258,7 +258,9 @@ export default function Bottle() {
 									)}
 									{batteryLevel !== null && batteryLevel !== undefined && (
 										<>
-											<span className="text-(--text-soft-400)">·</span>
+											<span className="hidden text-(--text-soft-400) sm:inline">
+												·
+											</span>
 											<span className="inline-flex items-center gap-1">
 												<svg
 													aria-hidden="true"
