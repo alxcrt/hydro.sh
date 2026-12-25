@@ -5,7 +5,48 @@ import { Button } from "@/components/ui/button";
 import { useORPC } from "@/hooks/use-orpc";
 import { cn } from "@/utils/cn";
 
+const title = "Hydro.sh, a web app for HidrateSpark bottles";
+const description =
+	"A web app for HidrateSpark water bottles. Connect yours over Bluetooth from the browser and it tracks every sip.";
+const url = "https://hydro.alexcretu.com/";
+
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "WebApplication",
+	name: "Hydro.sh",
+	url: "https://hydro.alexcretu.com/",
+	description:
+		"A web app for HidrateSpark water bottles. Connect yours over Bluetooth from the browser and it tracks every sip.",
+	image: "https://hydroapi.alexcretu.com/api/og",
+	datePublished: "2025-05-24",
+	applicationCategory: "HealthApplication",
+	operatingSystem: "Any",
+	browserRequirements: "Web Bluetooth",
+	author: {
+		"@type": "Person",
+		"@id": "https://alexcretu.com/#person",
+		name: "Alex Cretu",
+		url: "https://alexcretu.com",
+	},
+};
+
 export const Route = createFileRoute("/_home/")({
+	head: () => ({
+		meta: [
+			{ title },
+			{ name: "description", content: description },
+			{ name: "author", content: "Alex Cretu" },
+			{ property: "og:url", content: url },
+			{ property: "og:title", content: title },
+			{ property: "og:description", content: description },
+			{ name: "twitter:title", content: title },
+			{ name: "twitter:description", content: description },
+		],
+		links: [{ rel: "canonical", href: url }],
+		scripts: [
+			{ type: "application/ld+json", children: JSON.stringify(jsonLd) },
+		],
+	}),
 	component: RouteComponent,
 });
 
@@ -308,6 +349,12 @@ function RouteComponent() {
 
 					<p className="text-paragraph-xs mt-6 text-center text-neutral-400">
 						No credit card required. Free forever for personal use.
+					</p>
+					<p className="text-paragraph-xs mt-2 text-center text-neutral-400">
+						Made by{" "}
+						<a className="underline" href="https://alexcretu.com">
+							Alex Cretu
+						</a>
 					</p>
 				</div>
 			</div>
