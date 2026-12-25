@@ -24,12 +24,12 @@ beforeAll(async () => {
 afterAll(() => server.kill());
 
 test("assets are cached for good, but a missing one never is", async () => {
-	const [file] = readdirSync(join(output, "public/assets"));
-	const found = await fetch(`${origin}/assets/${file}`);
+	const [file] = readdirSync(join(output, "public/static"));
+	const found = await fetch(`${origin}/static/${file}`);
 	expect(found.status).toBe(200);
 	expect(found.headers.get("cache-control")).toContain("immutable");
 
-	const missing = await fetch(`${origin}/assets/not-deployed-yet.js`);
+	const missing = await fetch(`${origin}/static/not-deployed-yet.js`);
 	// 404 in production; 500 here, where no API answers the session lookup.
 	expect(missing.ok).toBe(false);
 	expect(missing.headers.get("cache-control")).toBe("no-store");
