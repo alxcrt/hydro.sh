@@ -221,8 +221,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				/>
 				<script
 					defer
-					data-domain="hydro.alexcretu.com"
-					src="https://plausible.alexcretu.com/js/script.js"
+					src="https://rybbit.alexcretu.com/api/script.js?siteId=ea6ff150066e"
 				/>
 			</head>
 			<body
