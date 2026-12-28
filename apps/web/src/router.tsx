@@ -13,6 +13,7 @@ import { NotFound } from "./components/not-found.tsx";
 import { Button } from "./components/ui/button.tsx";
 import * as AlertToast from "./components/ui/toast-alert.tsx";
 import { ORPCContext } from "./hooks/use-orpc";
+import { crossFade } from "./lib/cross-fade";
 import { routeTree } from "./routeTree.gen";
 import { orpc } from "./utils/orpc";
 
@@ -91,9 +92,6 @@ export const getRouter = () => {
 				<NotFound />
 			</React.Suspense>
 		),
-		// Enable view transition API for smooth page transitions
-		defaultViewTransition: true,
-
 		// Wrap all routes with necessary providers
 		// biome-ignore lint/correctness/noComponentHookFactories: A per-request TanStack router owns its QueryClient provider.
 		Wrap: ({ children }) => (
@@ -103,6 +101,8 @@ export const getRouter = () => {
 			</QueryClientProvider>
 		),
 	});
+	// Smooth page transitions
+	router.startViewTransition = crossFade;
 	return router;
 };
 

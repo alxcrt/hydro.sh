@@ -26,11 +26,12 @@ const globals = globalThis as Record<string, unknown>;
 globals.window = window;
 for (const key of [
 	"document",
-	"location",
 	"NodeFilter",
 	"CustomEvent",
 	"navigator",
 	"localStorage",
+	"history",
+	"location",
 	"Node",
 	"Element",
 	"HTMLElement",
@@ -45,4 +46,5 @@ for (const key of [
 ] as const) {
 	globals[key] = window[key];
 }
+globals.scrollTo = () => {};
 globals.IS_REACT_ACT_ENVIRONMENT = true;

@@ -31,4 +31,8 @@ bunx bombadil trace TRACE.bin --screenshots DIR
 bunx bombadil browser test --headless --width 390 --height 844 --reproduce TRACE.bin http://localhost:PORT/demo bombadil/public.spec.ts
 ```
 
+React error #418 (`noUncaughtExceptions`) right after a Reload and a quick Back or
+Forward is known: the router then hydrates one address with the HTML of another.
+`noHttpErrorCodes` is expected when starting at a page that does not exist.
+
 `bunx bombadil skill show investigating-failures` has the rest.
