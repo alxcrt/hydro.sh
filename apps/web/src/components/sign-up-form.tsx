@@ -8,8 +8,10 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 export default function SignUpForm({
+	redirectTo,
 	onSwitchToSignIn,
 }: {
+	redirectTo: string;
 	onSwitchToSignIn: () => void;
 }) {
 	const { isPending } = authClient.useSession();
@@ -184,7 +186,7 @@ export default function SignUpForm({
 				onClick={() => {
 					authClient.signIn.social({
 						provider: "google",
-						callbackURL: `${window.location.origin}/dashboard`,
+						callbackURL: `${window.location.origin}${redirectTo}`,
 					});
 				}}
 				className="group rounded-10 text-label-sm flex w-full items-center justify-center gap-2.5 border border-neutral-200 bg-white px-4 py-2.5 text-neutral-700 transition-all hover:border-neutral-300 hover:bg-neutral-50"

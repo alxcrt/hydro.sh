@@ -1,0 +1,76 @@
+import { afterEach, expect, mock, test } from "bun:test";
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+
+mock.module("@/lib/auth-client", () => ({
+	authClient: {
+		useSession: () => ({ isPending: false }),
+		signIn: {
+			email: async (_: unknown, { onSuccess }: { onSuccess: () => void }) =>
+				onSuccess(),
+		},
+	},
+}));
+const { Route: LoginRoute } = await import("@/routes/_auth/login");
+
+afterEach(cleanup);
+
+const wait = (ms: number) =>
+	act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+/** Signs in from the login page at this address and says where that leads. */
+async function signInFrom(address: string) {
+	const root = createRootRoute();
+	const { component, validateSearch } = LoginRoute.options;
+	const router = createRouter({
+		routeTree: root.addChildren([
+			createRoute({
+				getParentRoute: () => root,
+				path: "/login",
+				component,
+				validateSearch,
+			}),
+			...["/dashboard", "/devices"].map((path) =>
+				createRoute({ getParentRoute: () => root, path }),
+			),
+		]),
+		history: createMemoryHistory({ initialEntries: [address] }),
+	});
+	const page = render(<RouterProvider router={router as never} />);
+	fireEvent.click(await page.findByText("Sign in", {}, { timeout: 5_000 }));
+	fireEvent.change(page.getByPlaceholderText("Email"), {
+		target: { value: "someone@example.com" },
+	});
+	fireEvent.change(page.getByPlaceholderText("Password"), {
+		target: { value: "long enough" },
+	});
+	fireEvent.click(page.getByText("Sign in"));
+	for (let i = 0; i < 40 && router.state.location.pathname === "/login"; i++) {
+		await wait(50);
+	}
+	return router.state.location.href;
+}
+
+test("signing in leads back to the page that asked for it", async () => {
+	expect(await signInFrom("/login?redirect_to=%2Fdevices%3Faction%3Dadd")).toBe(
+		"/devices?action=add",
+	);
+});
+
+test("signing in leads to the dashboard otherwise", async () => {
+	expect(await signInFrom("/login")).toBe("/dashboard");
+});
+
+test("signing in never leads to another site", async () => {
+	for (const address of ["https://evil.example", "//evil.example", "/\\evil"]) {
+		const search = new URLSearchParams({ redirect_to: address });
+		expect(await signInFrom(`/login?${search}`)).toBe("/dashboard");
+		cleanup();
+	}
+});
