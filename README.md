@@ -111,5 +111,6 @@ hydro.sh/
 - `bun dev:server`: Start only the server
 - `bun typecheck`: Check TypeScript types across all apps
 - `bun run test`: Run the tests
+- `bun run verify:bombadil`: Fuzz a throwaway local copy ([how it works](bombadil/README.md))
 - `bun db:push`: Push schema changes to database
 - `bun db:studio`: Open database studio UI
