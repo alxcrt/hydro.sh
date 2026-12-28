@@ -20,6 +20,8 @@ type Campaign = { spec: string; path: string; signedIn?: boolean };
 
 /** What runs when no spec file is named. */
 const campaigns: Campaign[] = [
+	{ spec: "bombadil/signed-in.spec.ts", path: "/dashboard", signedIn: true },
+	{ spec: "bombadil/signed-in.spec.ts", path: "/devices", signedIn: true },
 	{ spec: "bombadil/public.spec.ts", path: "/" },
 	{ spec: "bombadil/public.spec.ts", path: "/login" },
 	{ spec: "bombadil/public.spec.ts", path: "/demo" },
