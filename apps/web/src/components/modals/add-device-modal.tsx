@@ -46,6 +46,7 @@ export function AddDeviceModal() {
 			id: "",
 		},
 		async onSubmit({ value }) {
+			if (!device) return;
 			try {
 				await mutateAsync({
 					name: value.name,
@@ -80,12 +81,12 @@ export function AddDeviceModal() {
 	};
 
 	useEffect(() => {
-		if (device) {
+		if (device && params.action === "add" && params.resource === "device") {
 			form.setFieldValue("name", device.name || "My Device");
 			form.setFieldValue("id", device.id || "My Device");
 			form.setFieldValue("bluetoothName", device.name || "My Device");
 		}
-	}, [device, form.setFieldValue]);
+	}, [device, form.setFieldValue, params.action, params.resource]);
 
 	return (
 		<Modal.Root
@@ -227,7 +228,9 @@ export function AddDeviceModal() {
 						<form.SubmitButton
 							$size="sm"
 							className="w-full"
-							disabled={form.state.isSubmitting || !isBluetoothSupported}
+							disabled={
+								form.state.isSubmitting || !isBluetoothSupported || !device
+							}
 							form="create-api-key-form"
 							type="submit"
 						>

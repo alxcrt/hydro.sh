@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endOfDay, format, startOfDay } from "date-fns";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Bottle from "@/components/bottle";
 import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -166,8 +166,25 @@ export function Dashboard() {
 	const queryClient = useQueryClient();
 	const [bottleCount, setBottleCount] = useState(1);
 
-	const todayStart = useMemo(() => startOfDay(new Date()), []);
-	const todayEnd = useMemo(() => endOfDay(new Date()), []);
+	const [midnight, setMidnight] = useState(() =>
+		startOfDay(new Date()).getTime(),
+	);
+	const todayStart = useMemo(() => new Date(midnight), [midnight]);
+	const todayEnd = useMemo(() => endOfDay(midnight), [midnight]);
+
+	useEffect(() => {
+		// A suspended tab can miss the midnight timer.
+		const refreshDay = () => setMidnight(startOfDay(new Date()).getTime());
+		const timer = window.setTimeout(
+			refreshDay,
+			todayEnd.getTime() + 1 - Date.now(),
+		);
+		window.addEventListener("focus", refreshDay);
+		return () => {
+			window.clearTimeout(timer);
+			window.removeEventListener("focus", refreshDay);
+		};
+	}, [todayEnd]);
 
 	const waterIntakeListInput = useMemo(
 		() => ({
@@ -192,29 +209,32 @@ export function Dashboard() {
 		refetchInterval: 30 * 1000,
 	});
 
-	const { mutateAsync: createWaterIntake, isPending } = useMutation(
-		orpc.waterIntake.create.mutationOptions(),
+	const { mutate: createWaterIntake, isPending } = useMutation(
+		orpc.waterIntake.create.mutationOptions({
+			onSuccess: () =>
+				queryClient.invalidateQueries({ queryKey: orpc.waterIntake.key() }),
+		}),
 	);
 
-	const totalIntake =
-		Math.round((waterIntakeSummary.data?.total ?? 0) * 10) / 10;
+	const totalIntake = waterIntakeSummary.data
+		? Math.round(waterIntakeSummary.data.total * 10) / 10
+		: undefined;
 
 	const goalAmount = 2500;
 
 	const onManualWaterIntake = useCallback(
-		async (amount: number) => {
-			await createWaterIntake({
-				amount: amount,
-				timestamp: new Date(),
-				bottleBrand: "Manual",
-				source: "manual",
-			});
-
-			await queryClient.invalidateQueries({
-				queryKey: orpc.waterIntake.key(),
-			});
+		(amount: number, onSuccess?: () => void) => {
+			createWaterIntake(
+				{
+					amount,
+					timestamp: new Date(),
+					bottleBrand: "Manual",
+					source: "manual",
+				},
+				{ onSuccess },
+			);
 		},
-		[createWaterIntake, queryClient, orpc.waterIntake],
+		[createWaterIntake],
 	);
 
 	const quickAddAmounts = [100, 250, 350, 500];
@@ -238,7 +258,7 @@ export function Dashboard() {
 						</div>
 						<div>
 							<h1 className="text-label-lg font-semibold text-(--text-strong-950)">
-								{new Date().toLocaleDateString("en-US", {
+								{todayStart.toLocaleDateString("en-US", {
 									weekday: "long",
 									month: "long",
 									day: "numeric",
@@ -263,7 +283,15 @@ export function Dashboard() {
 								Today's Progress
 							</h2>
 							<div className="flex justify-center">
-								<HydrationRing current={totalIntake} goal={goalAmount} />
+								{totalIntake !== undefined ? (
+									<HydrationRing current={totalIntake} goal={goalAmount} />
+								) : (
+									<p className="text-paragraph-sm flex h-48 items-center text-(--text-sub-600)">
+										{waterIntakeSummary.isError
+											? "Could not load today’s progress"
+											: "Loading today’s progress…"}
+									</p>
+								)}
 							</div>
 
 							{/* Quick Add Buttons */}
@@ -327,7 +355,10 @@ export function Dashboard() {
 					<div className="space-y-6">
 						{/* Manual Entry Card */}
 						<div className="rounded-16 border border-(--stroke-soft-200) bg-(--bg-white-0) p-6">
-							<WaterIntakeForm onAddWater={onManualWaterIntake} />
+							<WaterIntakeForm
+								isPending={isPending}
+								onAddWater={onManualWaterIntake}
+							/>
 						</div>
 
 						{/* Today's Log */}
@@ -339,31 +370,39 @@ export function Dashboard() {
 								Recent water intake entries
 							</p>
 
-							<div className="divide-y divide-(--stroke-soft-200)">
-								{waterIntakes.data && waterIntakes.data.length > 0 ? (
-									waterIntakes.data.map((intake) => (
-										<IntakeLogItem
-											key={intake.id}
-											amount={intake.amount}
-											timestamp={intake.timestamp}
-											source={intake.source}
-											brand={intake.bottleBrand ?? undefined}
-										/>
-									))
-								) : (
-									<div className="py-10 text-center">
-										<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-(--bg-weak-50)">
-											<Icons.waterDroplet className="h-6 w-6 text-(--text-soft-400)" />
+							{!waterIntakes.data ? (
+								<p className="text-paragraph-sm py-10 text-center text-(--text-sub-600)">
+									{waterIntakes.isError
+										? "Could not load today’s log"
+										: "Loading today’s log…"}
+								</p>
+							) : (
+								<div className="divide-y divide-(--stroke-soft-200)">
+									{waterIntakes.data.length > 0 ? (
+										waterIntakes.data.map((intake) => (
+											<IntakeLogItem
+												key={intake.id}
+												amount={intake.amount}
+												timestamp={intake.timestamp}
+												source={intake.source}
+												brand={intake.bottleBrand ?? undefined}
+											/>
+										))
+									) : (
+										<div className="py-10 text-center">
+											<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-(--bg-weak-50)">
+												<Icons.waterDroplet className="h-6 w-6 text-(--text-soft-400)" />
+											</div>
+											<p className="text-paragraph-sm font-medium text-(--text-sub-600)">
+												No entries yet
+											</p>
+											<p className="text-paragraph-xs mt-1 text-(--text-soft-400)">
+												Start tracking to see your history
+											</p>
 										</div>
-										<p className="text-paragraph-sm font-medium text-(--text-sub-600)">
-											No entries yet
-										</p>
-										<p className="text-paragraph-xs mt-1 text-(--text-soft-400)">
-											Start tracking to see your history
-										</p>
-									</div>
-								)}
-							</div>
+									)}
+								</div>
+							)}
 						</div>
 					</div>
 				</div>

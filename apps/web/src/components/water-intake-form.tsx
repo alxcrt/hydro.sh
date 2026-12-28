@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import type React from "react";
 import { useState } from "react";
 import { Icons } from "@/components/icons";
@@ -5,10 +6,15 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 
 interface WaterIntakeFormProps {
-	onAddWater: (amount: number) => void;
+	isPending: boolean;
+	onAddWater: (amount: number, onSuccess: () => void) => void;
 }
 
-export function WaterIntakeForm({ onAddWater }: WaterIntakeFormProps) {
+export function WaterIntakeForm({
+	onAddWater,
+	isPending,
+}: WaterIntakeFormProps) {
+	const hydrated = useHydrated();
 	const [amount, setAmount] = useState(250);
 
 	const handleIncrement = () => {
@@ -21,9 +27,10 @@ export function WaterIntakeForm({ onAddWater }: WaterIntakeFormProps) {
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
-		if (amount > 0) {
-			onAddWater(amount);
-			setAmount(250);
+		if (!isPending && amount > 0) {
+			onAddWater(amount, () =>
+				setAmount((current) => (current === amount ? 250 : current)),
+			);
 		}
 	};
 
@@ -65,6 +72,7 @@ export function WaterIntakeForm({ onAddWater }: WaterIntakeFormProps) {
 				<div className="relative flex min-w-[140px] flex-col items-center">
 					<input
 						type="number"
+						disabled={!hydrated}
 						min="50"
 						step="50"
 						value={amount}
@@ -110,7 +118,13 @@ export function WaterIntakeForm({ onAddWater }: WaterIntakeFormProps) {
 				))}
 			</div>
 
-			<Button type="submit" $type="primary" $style="filled" className="w-full">
+			<Button
+				disabled={!hydrated || isPending}
+				type="submit"
+				$type="primary"
+				$style="filled"
+				className="w-full"
+			>
 				<Icons.plus className="h-4 w-4" />
 				Add Water
 			</Button>
