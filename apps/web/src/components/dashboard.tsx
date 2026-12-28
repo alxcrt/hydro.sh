@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endOfDay, format, startOfDay } from "date-fns";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Bottle from "@/components/bottle";
 import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -209,10 +209,18 @@ export function Dashboard() {
 		refetchInterval: 30 * 1000,
 	});
 
+	const saving = useRef(false);
 	const { mutate: createWaterIntake, isPending } = useMutation(
 		orpc.waterIntake.create.mutationOptions({
-			onSuccess: () =>
-				queryClient.invalidateQueries({ queryKey: orpc.waterIntake.key() }),
+			async onSuccess() {
+				// An initial read still in flight would otherwise be reused after the write.
+				const intake = { queryKey: orpc.waterIntake.key() };
+				await queryClient.cancelQueries(intake);
+				await queryClient.invalidateQueries(intake);
+			},
+			onSettled() {
+				saving.current = false;
+			},
 		}),
 	);
 
@@ -224,6 +232,9 @@ export function Dashboard() {
 
 	const onManualWaterIntake = useCallback(
 		(amount: number, onSuccess?: () => void) => {
+			// React Query may not have rendered the disabled buttons yet.
+			if (saving.current) return;
+			saving.current = true;
 			createWaterIntake(
 				{
 					amount,
