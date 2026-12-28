@@ -41,6 +41,7 @@ const form = extract(({ document, window }) => {
 		"form button[type=submit]",
 	);
 	return {
+		page: window.performance.timeOrigin,
 		title:
 			document.querySelector("form")?.parentElement?.querySelector("h1")
 				?.textContent ?? null,
@@ -120,6 +121,13 @@ const nameIsValid = () =>
 	form.current?.name === null || (form.current?.name ?? "").length >= 2;
 const says = (error: string) => form.current?.errors.includes(error) ?? false;
 
+const query = extract(({ window }) => window.location.search);
+
+/** A password is never part of an address, where logs and history keep it. */
+export const passwordStaysOutOfTheAddress = always(
+	() => !query.current.includes("password="),
+);
+
 /** "Invalid email address" goes away once the address is valid. */
 export const emailErrorIsTrue = always(
 	now(() => emailIsValid() && says("Invalid email address")).implies(
@@ -190,6 +198,8 @@ export const typedTextStays = always(() => {
 			lastAction.current ?? "",
 		);
 		// A sign-up that was still on its way may swap the form for the next one.
+		// "Continue with Google" leaves for another site, so its form is a new one.
+		if (after?.page !== before.page) return true;
 		if (!passive || !after?.submit || after.title !== before.title) return true;
 		return (
 			after.name === before.name &&

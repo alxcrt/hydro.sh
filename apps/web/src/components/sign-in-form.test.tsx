@@ -4,9 +4,11 @@ import {
 	createRootRoute,
 	createRoute,
 	createRouter,
+	RouterContextProvider,
 	RouterProvider,
 } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 
 mock.module("@/lib/auth-client", () => ({
 	authClient: {
@@ -17,6 +19,8 @@ mock.module("@/lib/auth-client", () => ({
 		},
 	},
 }));
+const { default: SignInForm } = await import("./sign-in-form");
+const { default: SignUpForm } = await import("./sign-up-form");
 const { Route: LoginRoute } = await import("@/routes/_auth/login");
 
 afterEach(cleanup);
@@ -73,4 +77,23 @@ test("signing in never leads to another site", async () => {
 		expect(await signInFrom(`/login?${search}`)).toBe("/dashboard");
 		cleanup();
 	}
+});
+
+test("the forms cannot be sent before the app has loaded", () => {
+	const root = createRootRoute();
+	const router = createRouter({ routeTree: root });
+	const noop = () => {};
+	for (const form of [
+		<SignInForm key="in" redirectTo="/dashboard" onSwitchToSignUp={noop} />,
+		<SignUpForm key="up" redirectTo="/dashboard" onSwitchToSignIn={noop} />,
+	]) {
+		document.body.innerHTML = renderToString(
+			<RouterContextProvider router={router as never}>
+				{form}
+			</RouterContextProvider>,
+		);
+		const submit = document.querySelector<HTMLButtonElement>("[type=submit]");
+		expect(submit?.disabled).toBe(true);
+	}
+	document.body.innerHTML = "";
 });

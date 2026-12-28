@@ -162,7 +162,9 @@ export default function SignUpForm({
 							$type="primary"
 							$style="filled"
 							className="w-full"
-							disabled={!state.canSubmit || state.isSubmitting}
+							// Before the app has loaded, the browser would send the form
+							// itself and put the password in the address.
+							disabled={!hasMounted || !state.canSubmit || state.isSubmitting}
 						>
 							{state.isSubmitting ? "Creating account..." : "Create account"}
 						</Button>
