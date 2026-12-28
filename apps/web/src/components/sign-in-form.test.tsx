@@ -1,4 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	createMemoryHistory,
 	createRootRoute,
@@ -29,7 +30,7 @@ const wait = (ms: number) =>
 	act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
 /** Signs in from the login page at this address and says where that leads. */
-async function signInFrom(address: string) {
+async function signInFrom(address: string, queryClient = new QueryClient()) {
 	const root = createRootRoute();
 	const { component, validateSearch } = LoginRoute.options;
 	const router = createRouter({
@@ -46,7 +47,11 @@ async function signInFrom(address: string) {
 		]),
 		history: createMemoryHistory({ initialEntries: [address] }),
 	});
-	const page = render(<RouterProvider router={router as never} />);
+	const page = render(
+		<QueryClientProvider client={queryClient}>
+			<RouterProvider router={router as never} />
+		</QueryClientProvider>,
+	);
 	fireEvent.click(await page.findByText("Sign in", {}, { timeout: 5_000 }));
 	fireEvent.change(page.getByPlaceholderText("Email"), {
 		target: { value: "someone@example.com" },
@@ -71,6 +76,13 @@ test("signing in leads to the dashboard otherwise", async () => {
 	expect(await signInFrom("/login")).toBe("/dashboard");
 });
 
+test("signing in forgets what the last account loaded", async () => {
+	const queryClient = new QueryClient();
+	queryClient.setQueryData(["me"], { name: "the last account" });
+	await signInFrom("/login", queryClient);
+	expect(queryClient.getQueryData(["me"])).toBeUndefined();
+});
+
 test("signing in never leads to another site", async () => {
 	for (const address of ["https://evil.example", "//evil.example", "/\\evil"]) {
 		const search = new URLSearchParams({ redirect_to: address });
@@ -88,9 +100,11 @@ test("the forms cannot be sent before the app has loaded", () => {
 		<SignUpForm key="up" redirectTo="/dashboard" onSwitchToSignIn={noop} />,
 	]) {
 		document.body.innerHTML = renderToString(
-			<RouterContextProvider router={router as never}>
-				{form}
-			</RouterContextProvider>,
+			<QueryClientProvider client={new QueryClient()}>
+				<RouterContextProvider router={router as never}>
+					{form}
+				</RouterContextProvider>
+			</QueryClientProvider>,
 		);
 		const submit = document.querySelector<HTMLButtonElement>("[type=submit]");
 		expect(submit?.disabled).toBe(true);
