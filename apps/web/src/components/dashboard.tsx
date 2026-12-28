@@ -216,8 +216,9 @@ export function Dashboard() {
 		}),
 	);
 
-	const totalIntake =
-		Math.round((waterIntakeSummary.data?.total ?? 0) * 10) / 10;
+	const totalIntake = waterIntakeSummary.data
+		? Math.round(waterIntakeSummary.data.total * 10) / 10
+		: undefined;
 
 	const goalAmount = 2500;
 
@@ -282,7 +283,15 @@ export function Dashboard() {
 								Today's Progress
 							</h2>
 							<div className="flex justify-center">
-								<HydrationRing current={totalIntake} goal={goalAmount} />
+								{totalIntake !== undefined ? (
+									<HydrationRing current={totalIntake} goal={goalAmount} />
+								) : (
+									<p className="text-paragraph-sm flex h-48 items-center text-(--text-sub-600)">
+										{waterIntakeSummary.isError
+											? "Could not load today’s progress"
+											: "Loading today’s progress…"}
+									</p>
+								)}
 							</div>
 
 							{/* Quick Add Buttons */}
@@ -361,31 +370,39 @@ export function Dashboard() {
 								Recent water intake entries
 							</p>
 
-							<div className="divide-y divide-(--stroke-soft-200)">
-								{waterIntakes.data && waterIntakes.data.length > 0 ? (
-									waterIntakes.data.map((intake) => (
-										<IntakeLogItem
-											key={intake.id}
-											amount={intake.amount}
-											timestamp={intake.timestamp}
-											source={intake.source}
-											brand={intake.bottleBrand ?? undefined}
-										/>
-									))
-								) : (
-									<div className="py-10 text-center">
-										<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-(--bg-weak-50)">
-											<Icons.waterDroplet className="h-6 w-6 text-(--text-soft-400)" />
+							{!waterIntakes.data ? (
+								<p className="text-paragraph-sm py-10 text-center text-(--text-sub-600)">
+									{waterIntakes.isError
+										? "Could not load today’s log"
+										: "Loading today’s log…"}
+								</p>
+							) : (
+								<div className="divide-y divide-(--stroke-soft-200)">
+									{waterIntakes.data.length > 0 ? (
+										waterIntakes.data.map((intake) => (
+											<IntakeLogItem
+												key={intake.id}
+												amount={intake.amount}
+												timestamp={intake.timestamp}
+												source={intake.source}
+												brand={intake.bottleBrand ?? undefined}
+											/>
+										))
+									) : (
+										<div className="py-10 text-center">
+											<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-(--bg-weak-50)">
+												<Icons.waterDroplet className="h-6 w-6 text-(--text-soft-400)" />
+											</div>
+											<p className="text-paragraph-sm font-medium text-(--text-sub-600)">
+												No entries yet
+											</p>
+											<p className="text-paragraph-xs mt-1 text-(--text-soft-400)">
+												Start tracking to see your history
+											</p>
 										</div>
-										<p className="text-paragraph-sm font-medium text-(--text-sub-600)">
-											No entries yet
-										</p>
-										<p className="text-paragraph-xs mt-1 text-(--text-soft-400)">
-											Start tracking to see your history
-										</p>
-									</div>
-								)}
-							</div>
+									)}
+								</div>
+							)}
 						</div>
 					</div>
 				</div>

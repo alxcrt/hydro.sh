@@ -79,3 +79,22 @@ test("returning after midnight shows only the new day's water", async () => {
 		"100mlManual",
 	);
 });
+
+test("pending and failed reads never claim zero intake or empty history", async () => {
+	const api = createDemoClient();
+	const reads = Promise.withResolvers<never>();
+	api.waterIntake.list = api.waterIntake.summary = () => reads.promise;
+	const page = renderDashboard(
+		api,
+		new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+	);
+	const hasEmptyLog = () => page.queryByText("No entries yet") !== null;
+	const hasZeroProgress = () =>
+		page.queryByText("of 2500 ml")?.previousElementSibling?.textContent === "0";
+	const pending = [hasEmptyLog(), hasZeroProgress()];
+	reads.reject(new Error("Service unavailable"));
+	expect(pending).toEqual([false, false]);
+	await page.findByText("Could not load today’s log");
+	await page.findByText("Could not load today’s progress");
+	expect([hasEmptyLog(), hasZeroProgress()]).toEqual([false, false]);
+});
