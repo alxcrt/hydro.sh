@@ -8,7 +8,9 @@ export function safeRedirect(value: unknown): string {
 	const base = "https://hydro.invalid";
 	try {
 		const url = new URL(value, base);
-		if (url.origin === base) return url.pathname + url.search + url.hash;
+		// "/.//evil.example" is a page here, but its path alone names another site.
+		if (url.origin === base && !url.pathname.startsWith("//"))
+			return url.pathname + url.search + url.hash;
 	} catch {
 		// Not an address at all.
 	}

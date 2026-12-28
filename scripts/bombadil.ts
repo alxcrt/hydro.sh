@@ -6,6 +6,7 @@ import {
 	cpSync,
 	existsSync,
 	mkdirSync,
+	mkdtempSync,
 	readdirSync,
 	readFileSync,
 	rmSync,
@@ -131,6 +132,7 @@ const work = resolve(
 );
 const servers: Bun.Subprocess[] = [];
 let campaign: Bun.Subprocess | undefined;
+let webCopy: string | undefined;
 let cleaned = false;
 
 function cleanUp() {
@@ -138,11 +140,13 @@ function cleanUp() {
 	cleaned = true;
 	campaign?.kill();
 	for (const server of servers) server.kill();
-	Bun.spawnSync(["podman", "rm", "-f", container], {
-		stdout: "ignore",
-		stderr: "ignore",
-	});
-	rmSync(join(work, "web"), { recursive: true, force: true });
+	// Succeeds as well when there is no such container.
+	const removal = Bun.spawnSync(["podman", "rm", "-f", container]);
+	if (!removal.success) {
+		process.exitCode = 1;
+		console.error(`Could not remove ${container}: ${removal.stderr}`);
+	}
+	if (webCopy) rmSync(webCopy, { recursive: true, force: true });
 	if (existsSync(work) && readdirSync(work).length === 0)
 		rmSync(work, { recursive: true });
 }
@@ -206,8 +210,9 @@ async function startHydro() {
 	await run(["bun", "run", "build"], { cwd: "apps/server", env });
 	await run(["bun", "run", "build"], { cwd: "apps/web", env });
 	// The copy keeps the stubs out of the build a later `bun start` would use.
-	cpSync("apps/web/.output", join(work, "web"), { recursive: true });
-	stubOutsideHosts(join(work, "web"));
+	webCopy = mkdtempSync(join(work, "web-"));
+	cpSync("apps/web/.output", webCopy, { recursive: true });
+	stubOutsideHosts(webCopy);
 
 	await waitFor("PostgreSQL", async () => {
 		await run(["podman", "exec", container, "pg_isready", "-h", "127.0.0.1"]);
@@ -232,7 +237,7 @@ async function startHydro() {
 			}),
 		);
 	spawn(["bun", "bombadil/api.ts"], apiPort);
-	spawn(["node", join(work, "web/server/index.mjs")], webPort);
+	spawn(["node", join(webCopy, "server/index.mjs")], webPort);
 	await waitFor("The API", async () => (await fetch(api)).ok);
 	await waitFor("The web app", async () => (await fetch(web)).ok);
 }
@@ -309,4 +314,4 @@ try {
 	cleanUp();
 }
 console.log(violated ? "\nBombadil found violations." : "\nNo violations.");
-process.exit(violated ? 1 : 0);
+process.exit(violated ? 1 : process.exitCode);
