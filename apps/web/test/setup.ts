@@ -28,6 +28,8 @@ for (const key of [
 	"document",
 	"navigator",
 	"localStorage",
+	"history",
+	"location",
 	"Node",
 	"Element",
 	"HTMLElement",
@@ -42,4 +44,5 @@ for (const key of [
 ] as const) {
 	globals[key] = window[key];
 }
+globals.scrollTo = () => {};
 globals.IS_REACT_ACT_ENVIRONMENT = true;

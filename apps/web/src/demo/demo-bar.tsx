@@ -22,7 +22,7 @@ export function DemoBar({ isSignedIn }: { isSignedIn: boolean }) {
 				</strong>{" "}
 				Sample data, simulated bottle, nothing is saved.
 			</p>
-			<div className="flex gap-2">
+			<div className="flex shrink-0 gap-2">
 				<Button
 					$type="neutral"
 					$style="stroke"
