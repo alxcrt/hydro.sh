@@ -26,6 +26,9 @@ const globals = globalThis as Record<string, unknown>;
 globals.window = window;
 for (const key of [
 	"document",
+	"location",
+	"NodeFilter",
+	"CustomEvent",
 	"navigator",
 	"localStorage",
 	"Node",

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endOfDay, format, startOfDay } from "date-fns";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Bottle from "@/components/bottle";
 import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -166,8 +166,25 @@ export function Dashboard() {
 	const queryClient = useQueryClient();
 	const [bottleCount, setBottleCount] = useState(1);
 
-	const todayStart = useMemo(() => startOfDay(new Date()), []);
-	const todayEnd = useMemo(() => endOfDay(new Date()), []);
+	const [midnight, setMidnight] = useState(() =>
+		startOfDay(new Date()).getTime(),
+	);
+	const todayStart = useMemo(() => new Date(midnight), [midnight]);
+	const todayEnd = useMemo(() => endOfDay(midnight), [midnight]);
+
+	useEffect(() => {
+		// A suspended tab can miss the midnight timer.
+		const refreshDay = () => setMidnight(startOfDay(new Date()).getTime());
+		const timer = window.setTimeout(
+			refreshDay,
+			todayEnd.getTime() + 1 - Date.now(),
+		);
+		window.addEventListener("focus", refreshDay);
+		return () => {
+			window.clearTimeout(timer);
+			window.removeEventListener("focus", refreshDay);
+		};
+	}, [todayEnd]);
 
 	const waterIntakeListInput = useMemo(
 		() => ({
@@ -192,8 +209,11 @@ export function Dashboard() {
 		refetchInterval: 30 * 1000,
 	});
 
-	const { mutateAsync: createWaterIntake, isPending } = useMutation(
-		orpc.waterIntake.create.mutationOptions(),
+	const { mutate: createWaterIntake, isPending } = useMutation(
+		orpc.waterIntake.create.mutationOptions({
+			onSuccess: () =>
+				queryClient.invalidateQueries({ queryKey: orpc.waterIntake.key() }),
+		}),
 	);
 
 	const totalIntake =
@@ -202,19 +222,18 @@ export function Dashboard() {
 	const goalAmount = 2500;
 
 	const onManualWaterIntake = useCallback(
-		async (amount: number) => {
-			await createWaterIntake({
-				amount: amount,
-				timestamp: new Date(),
-				bottleBrand: "Manual",
-				source: "manual",
-			});
-
-			await queryClient.invalidateQueries({
-				queryKey: orpc.waterIntake.key(),
-			});
+		(amount: number, onSuccess?: () => void) => {
+			createWaterIntake(
+				{
+					amount,
+					timestamp: new Date(),
+					bottleBrand: "Manual",
+					source: "manual",
+				},
+				{ onSuccess },
+			);
 		},
-		[createWaterIntake, queryClient, orpc.waterIntake],
+		[createWaterIntake],
 	);
 
 	const quickAddAmounts = [100, 250, 350, 500];
@@ -238,7 +257,7 @@ export function Dashboard() {
 						</div>
 						<div>
 							<h1 className="text-label-lg font-semibold text-(--text-strong-950)">
-								{new Date().toLocaleDateString("en-US", {
+								{todayStart.toLocaleDateString("en-US", {
 									weekday: "long",
 									month: "long",
 									day: "numeric",
@@ -327,7 +346,10 @@ export function Dashboard() {
 					<div className="space-y-6">
 						{/* Manual Entry Card */}
 						<div className="rounded-16 border border-(--stroke-soft-200) bg-(--bg-white-0) p-6">
-							<WaterIntakeForm onAddWater={onManualWaterIntake} />
+							<WaterIntakeForm
+								isPending={isPending}
+								onAddWater={onManualWaterIntake}
+							/>
 						</div>
 
 						{/* Today's Log */}
