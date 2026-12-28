@@ -6,9 +6,11 @@ import {
 	QueryClientProvider,
 } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createDemoClient } from "@/demo/demo-client";
 import { ORPCContext } from "@/hooks/use-orpc";
 import { Dashboard } from "./dashboard";
+import { WaterIntakeForm } from "./water-intake-form";
 
 afterEach(() => {
 	cleanup();
@@ -97,4 +99,17 @@ test("pending and failed reads never claim zero intake or empty history", async 
 	await page.findByText("Could not load today’s log");
 	await page.findByText("Could not load today’s progress");
 	expect([hasEmptyLog(), hasZeroProgress()]).toEqual([false, false]);
+});
+
+test("Add Water cannot submit a native form before hydration", () => {
+	const host = document.createElement("div");
+	host.innerHTML = renderToStaticMarkup(
+		<WaterIntakeForm isPending={false} onAddWater={() => {}} />,
+	);
+	expect(
+		host.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled,
+	).toBe(true);
+	expect(
+		host.querySelector<HTMLInputElement>('input[type="number"]')?.disabled,
+	).toBe(true);
 });

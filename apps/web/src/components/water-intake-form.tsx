@@ -1,3 +1,4 @@
+import { useHydrated } from "@tanstack/react-router";
 import type React from "react";
 import { useState } from "react";
 import { Icons } from "@/components/icons";
@@ -13,6 +14,7 @@ export function WaterIntakeForm({
 	onAddWater,
 	isPending,
 }: WaterIntakeFormProps) {
+	const hydrated = useHydrated();
 	const [amount, setAmount] = useState(250);
 
 	const handleIncrement = () => {
@@ -70,6 +72,7 @@ export function WaterIntakeForm({
 				<div className="relative flex min-w-[140px] flex-col items-center">
 					<input
 						type="number"
+						disabled={!hydrated}
 						min="50"
 						step="50"
 						value={amount}
@@ -116,7 +119,7 @@ export function WaterIntakeForm({
 			</div>
 
 			<Button
-				disabled={isPending}
+				disabled={!hydrated || isPending}
 				type="submit"
 				$type="primary"
 				$style="filled"
