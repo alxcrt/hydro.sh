@@ -1,6 +1,10 @@
 /** The landing page, the sign-in screens and the no-login demo. */
 import { always, eventually, next, now } from "@antithesishq/bombadil";
-import { extract } from "@antithesishq/bombadil/browser";
+import {
+	actions,
+	extract,
+	getFingerprint,
+} from "@antithesishq/bombadil/browser";
 
 export * from "./shared.ts";
 
@@ -51,6 +55,62 @@ const form = extract(({ document, window }) => {
 		canSubmit: submit !== null && !submit.disabled,
 	};
 });
+
+const emptyField = extract(({ document }) => {
+	const field = Array.from(
+		document.querySelectorAll<HTMLInputElement>("form input[name]"),
+	).find((input) => input.value === "");
+	if (!field || document.location.pathname !== "/login") return null;
+	const { x, y, width, height } = field.getBoundingClientRect();
+	return {
+		name: field.name,
+		isFocused: document.activeElement === field,
+		fingerprint: getFingerprint(field),
+		point: { x: x + width / 2, y: y + height / 2 },
+	};
+});
+
+/**
+ * Fills the form field by field, beside the default actions. Those alone never
+ * got three valid fields in a row, so nobody ever signed up. The few addresses
+ * and the one password are what lets a later sign-in match an account.
+ */
+export const fillSignInForm = actions(() => {
+	const field = emptyField.current;
+	if (!field) return [];
+	if (!field.isFocused) {
+		return [{ Click: { fingerprint: field.fingerprint, point: field.point } }];
+	}
+	const text = {
+		name: "[A-Za-z ]{0,20}",
+		email: "visitor[0-9]@example\\.com",
+		password: "correct horse",
+	}[field.name];
+	return text ? [{ TypeText: { text: { Regexp: text } } }] : [];
+});
+
+/** "Creating account..." and "Signing in..." come to an end. */
+export const submittingEnds = always(
+	now(() => /\.\.\.$/.test(form.current?.submit ?? "")).implies(
+		eventually(() => !/\.\.\.$/.test(form.current?.submit ?? "")).within(
+			10,
+			"seconds",
+		),
+	),
+);
+
+const signedInToast = extract(({ document }) =>
+	Array.from(document.querySelectorAll("[data-sonner-toast]")).some((toast) =>
+		toast.textContent?.includes("Sign in successful"),
+	),
+);
+
+/** A successful sign-in leaves the sign-in screen. */
+export const signingInLeavesLogin = always(
+	now(() => signedInToast.current).implies(
+		eventually(() => path.current !== "/login").within(10, "seconds"),
+	),
+);
 
 // Only addresses that are valid beyond doubt, so this restates no parser.
 const plainEmail = /^[a-z0-9]+@[a-z0-9]+\.[a-z]{2,}$/i;
@@ -142,6 +202,8 @@ export const typedTextStays = always(() => {
 // --- Demo -------------------------------------------------------------------
 
 const demo = extract(({ document, window }) => {
+	// The demo is still on the page for a moment after leaving its address.
+	if (window.location.pathname !== "/demo") return null;
 	const bar = document.querySelector('aside[aria-label="Demo"]');
 	const button = bar?.querySelector("button");
 	if (!bar || !button) return null;
