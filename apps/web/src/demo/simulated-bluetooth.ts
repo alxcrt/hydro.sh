@@ -73,6 +73,8 @@ class SimulatedBottle extends EventTarget {
 				gatt.connected = false;
 				this.debug.notify(bytes(0));
 				onDisconnect();
+				// Chrome sends this for the page's own disconnect() too.
+				this.dispatchEvent(new Event("gattserverdisconnected"));
 			},
 			getPrimaryService: async () => ({
 				getCharacteristic: async (uuid: string) =>
