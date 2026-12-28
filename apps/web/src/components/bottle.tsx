@@ -101,6 +101,11 @@ export default function Bottle() {
 		setLedColor,
 	} = useBottle({ onHandleSipData, onHandleDebug });
 
+	// A bottle that goes away while tilted never reports being put down.
+	useEffect(() => {
+		if (!isConnected) setIsDrinking(false);
+	}, [isConnected]);
+
 	// The simulated bottle needs no pairing: it is connected on arrival.
 	const hasAutoConnected = useRef(false);
 	useEffect(() => {

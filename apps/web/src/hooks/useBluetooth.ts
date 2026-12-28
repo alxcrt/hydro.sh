@@ -59,6 +59,10 @@ export const useBluetooth = (
 
 	const reconnectionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 	const reconnectionAttemptsRef = useRef(0);
+	const isMountedRef = useRef(true);
+	// The bottle this card holds. Null once it is let go, by the visitor or
+	// because the card is gone; Chrome reports that disconnection like any other.
+	const heldDeviceRef = useRef<BluetoothDevice | null>(null);
 
 	const clearError = useCallback(() => {
 		setError(null);
@@ -107,6 +111,13 @@ export const useBluetooth = (
 				throw new Error("Failed to connect to the device");
 			}
 
+			if (!isMountedRef.current) {
+				server.disconnect();
+				return;
+			}
+
+			heldDeviceRef.current = device;
+			reconnectionAttemptsRef.current = 0;
 			setDevice(device);
 			setIsConnected(true);
 		} catch (err) {
@@ -137,12 +148,17 @@ export const useBluetooth = (
 			try {
 				if (!device.gatt?.connected) {
 					await device.gatt?.connect();
+					if (heldDeviceRef.current !== device) {
+						device.gatt?.disconnect();
+						return;
+					}
 					console.log("Reconnected to device");
 					setIsConnected(true);
 					setError(null);
 					reconnectionAttemptsRef.current = 0;
 				}
 			} catch (err) {
+				if (heldDeviceRef.current !== device) return;
 				console.warn(
 					`Reconnection attempt ${reconnectionAttemptsRef.current} failed:`,
 					err,
@@ -161,17 +177,19 @@ export const useBluetooth = (
 	]);
 
 	const handleDisconnection = useCallback(() => {
+		if (heldDeviceRef.current !== device) return;
 		console.log("Disconnected from device");
 		setIsConnected(false);
 		// Note: We will keep the device reference in the state for potential reconnection
 		if (finalConfig.autoConnect) {
 			attemptReconnection();
 		}
-	}, [finalConfig.autoConnect, attemptReconnection]);
+	}, [device, finalConfig.autoConnect, attemptReconnection]);
 
 	// Manually disconnect from the device
 	const disconnect = useCallback(async () => {
 		try {
+			heldDeviceRef.current = null;
 			if (device?.gatt?.connected) {
 				device.gatt?.disconnect();
 				console.log("Manually disconnected from device");
@@ -201,6 +219,26 @@ export const useBluetooth = (
 			};
 		}
 	}, [device, handleDisconnection]);
+
+	// Let go of the bottle with the card: nothing would show it, yet it would
+	// keep logging, and connecting it again would log each sip twice.
+	useEffect(() => {
+		if (!device) return;
+		return () => {
+			if (heldDeviceRef.current === device) heldDeviceRef.current = null;
+			if (reconnectionTimeoutRef.current) {
+				clearTimeout(reconnectionTimeoutRef.current);
+			}
+			if (device.gatt?.connected) device.gatt.disconnect();
+		};
+	}, [device]);
+
+	useEffect(() => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, []);
 
 	const writeCharacteristic = useCallback(
 		async (serviceConfig: BluetoothServiceConfig, value: BufferSource) => {
@@ -266,6 +304,7 @@ export const useBluetooth = (
 					await service.getCharacteristic(characteristicUUID);
 
 				const handleNotification = (event: Event) => {
+					if (heldDeviceRef.current !== device) return;
 					const target = event.target as BluetoothRemoteGATTCharacteristic;
 					if (target.value) {
 						callback(target.value);
