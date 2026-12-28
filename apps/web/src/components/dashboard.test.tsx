@@ -113,3 +113,40 @@ test("Add Water cannot submit a native form before hydration", () => {
 		host.querySelector<HTMLInputElement>('input[type="number"]')?.disabled,
 	).toBe(true);
 });
+
+test("rapid manual and quick clicks share one pending save", async () => {
+	const api = createDemoClient();
+	const save = api.waterIntake.create;
+	const writes: number[] = [];
+	const cache = new QueryClient();
+	api.waterIntake.create = async (input) => {
+		writes.push(input.amount);
+		return save(input);
+	};
+	const page = renderDashboard(api, cache);
+	const add = page.getByRole("button", { name: "Add Water" });
+	const quick = page.getByRole("button", { name: "100ml" });
+	fireEvent.click(page.getByText("750ml"));
+	fireEvent.click(add);
+	fireEvent.click(add);
+	fireEvent.click(quick);
+	await waitFor(() => expect(cache.isMutating()).toBe(0));
+	expect(writes).toEqual([750]);
+});
+
+test("a save refreshes the log even when its initial read is still pending", async () => {
+	const api = createDemoClient();
+	const list = api.waterIntake.list;
+	const initial = Promise.withResolvers<never[]>();
+	let reads = 0;
+	api.waterIntake.list = (input) =>
+		++reads === 1 ? initial.promise : list(input);
+	const page = renderDashboard(api);
+	fireEvent.click(page.getByRole("button", { name: "100ml" }));
+	await waitFor(() =>
+		expect(page.getByText("Today's Log").parentElement?.textContent).toContain(
+			"100mlManual",
+		),
+	);
+	initial.resolve([]);
+});
